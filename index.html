@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EXO 취향표</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: #f9fafb;
+    color: #2b2d30;
+    text-align: center;
+    padding: 18px 12px 36px;
+    margin: 0;
+  }
+  h1 {
+    font-size: 1.25rem;
+    margin: 0 0 6px;
+    font-weight: 700;
+    color: #1f2328;
+  }
+  .sub-desc {
+    font-size: 0.78rem;
+    color: #6b7280;
+    margin: 0 0 14px;
+  }
+  .legend {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .legend-btn {
+    border: 1.5px solid rgba(0,0,0,0.12);
+    padding: 5px 11px;
+    border-radius: 18px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    color: #2b2d30;
+    transition: transform 0.08s, box-shadow 0.08s;
+  }
+  .legend-btn.active {
+    border: 2px solid #2b2d30;
+    font-weight: 700;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.12);
+  }
+  .table-wrap {
+    overflow-x: auto;
+    max-width: 100%;
+    margin: 0 auto;
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    display: inline-block;
+  }
+  table {
+    border-collapse: collapse;
+    margin: 0 auto;
+  }
+  th, td {
+    border: 1px solid #e5e7eb;
+    min-width: 48px;
+    width: 48px;
+    height: 38px;
+    font-size: 0.76rem;
+    user-select: none;
+    padding: 0 2px;
+  }
+  th {
+    background: #f3f4f6;
+    font-weight: 600;
+    color: #374151;
+    cursor: pointer;
+  }
+  th.corner {
+    cursor: default;
+    font-size: 0.65rem;
+    color: #9ca3af;
+    line-height: 1.1;
+  }
+  td.cell {
+    cursor: pointer;
+    color: #374151;
+    font-weight: 500;
+    transition: background-color 0.08s;
+  }
+  td.disabled {
+    background: #eef0f3;
+    cursor: default;
+  }
+  .controls {
+    margin-top: 14px;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  button.action {
+    padding: 7px 14px;
+    border: none;
+    border-radius: 6px;
+    background: #374151;
+    color: #fff;
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 500;
+  }
+  button.action.secondary {
+    background: #e5e7eb;
+    color: #374151;
+  }
+  .preset-footer {
+    margin-top: 26px;
+    padding-top: 14px;
+    border-top: 1px solid #e5e7eb;
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .preset-title {
+    font-size: 0.7rem;
+    color: #9ca3af;
+    margin-bottom: 6px;
+  }
+  .preset-list {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .preset-btn {
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #6b7280;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    cursor: pointer;
+  }
+  .preset-btn.active {
+    background: #4b5563;
+    color: #ffffff;
+    border-color: #4b5563;
+    font-weight: 600;
+  }
+  #previewModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-box {
+    background: #fff;
+    padding: 16px;
+    border-radius: 10px;
+    max-width: 95%;
+    max-height: 90%;
+    overflow: auto;
+    text-align: center;
+  }
+  .modal-box img {
+    max-width: 100%;
+    height: auto;
+    border: 1px solid #e5e7eb;
+    margin: 8px 0;
+  }
+</style>
+</head>
+<body>
+
+<h1>EXO 취향표</h1>
+<p class="sub-desc">세로: 공 / 가로: 수 · 이름 클릭 시 줄 전체 선택</p>
+
+<div class="legend" id="legend"></div>
+
+<div class="table-wrap">
+  <table id="chart"></table>
+</div>
+
+<div class="controls">
+  <button class="action" onclick="saveAsImage()">이미지로 저장하기</button>
+  <button class="action secondary" onclick="resetChart()">전체 초기화</button>
+</div>
+
+<div class="preset-footer">
+  <div class="preset-title">멤버 구성 선택</div>
+  <div class="preset-list" id="presets"></div>
+</div>
+
+<div id="previewModal" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal-box">
+    <p style="font-size:0.82rem;margin:0 0 6px;color:#374151;">이미지가 저장되지 않으면 아래 이미지를 길게 눌러 저장해 주세요.</p>
+    <img id="previewImg" alt="EXO 취향표 결과">
+    <div><button class="action secondary" onclick="document.getElementById('previewModal').style.display='none'">닫기</button></div>
+  </div>
+</div>
+
+<script>
+  const allMembers = ["시우민", "루한", "크리스", "수호", "레이", "백현", "첸", "찬열", "디오", "타오", "카이", "세훈"];
+
+  const shortMap = {
+    "시우민": "민",
+    "루한": "루",
+    "크리스": "클",
+    "수호": "준",
+    "레이": "레",
+    "백현": "백",
+    "첸": "첸",
+    "찬열": "찬",
+    "디오": "디",
+    "타오": "타",
+    "카이": "카",
+    "세훈": "세"
+  };
+
+  const customCP = {
+    "세훈|카이": "세종",
+    "카이|세훈": "카세",
+    "찬열|백현": "찬백",
+    "백현|찬열": "백찬",
+    "카이|디오": "카디",
+    "디오|카이": "디카",
+    "세훈|수호": "세준",
+    "수호|세훈": "준세",
+    "레이|첸": "레첸",
+    "첸|레이": "첸레",
+    "루한|시우민": "루민",
+    "시우민|루한": "민루",
+    "크리스|타오": "클타",
+    "타오|크리스": "타클",
+    "세훈|루한": "세루",
+    "루한|세훈": "루세",
+    "세훈|찬열": "세찬",
+    "찬열|세훈": "찬세",
+    "찬열|디오": "찬디",
+    "디오|찬열": "디찬",
+    "백현|디오": "백디",
+    "디오|백현": "디백",
+    "백현|수호": "백준",
+    "수호|백현": "준백",
+    "백현|세훈": "백세",
+    "세훈|백현": "세백",
+    "백현|카이": "백카",
+    "카이|백현": "카백",
+    "백현|첸": "백첸",
+    "첸|백현": "첸백",
+    "백현|시우민": "백민",
+    "시우민|백현": "민백",
+    "첸|시우민": "첸민",
+    "시우민|첸": "민첸",
+    "수호|시우민": "준민",
+    "시우민|수호": "민준",
+    "수호|레이": "준레",
+    "레이|수호": "레준",
+    "수호|디오": "준디",
+    "디오|수호": "디준",
+    "수호|카이": "준카",
+    "카이|수호": "카준",
+    "수호|첸": "준첸",
+    "첸|수호": "첸준",
+    "찬열|수호": "찬준",
+    "수호|찬열": "준찬",
+    "찬열|카이": "찬카",
+    "카이|찬열": "카찬",
+    "찬열|첸": "찬첸",
+    "첸|찬열": "첸찬",
+    "찬열|시우민": "찬민",
+    "시우민|찬열": "민찬",
+    "디오|시우민": "디민",
+    "시우민|디오": "민디",
+    "카이|시우민": "카민",
+    "시우민|카이": "민카",
+    "세훈|시우민": "세민",
+    "시우민|세훈": "민세",
+    "세훈|디오": "세디",
+    "디오|세훈": "디세",
+    "세훈|첸": "세첸",
+    "첸|세훈": "첸세",
+    "세훈|레이": "세레",
+    "레이|세훈": "레세",
+    "크리스|레이": "클레",
+    "레이|크리스": "레클",
+    "크리스|찬열": "클찬",
+    "찬열|크리스": "찬클",
+    "크리스|수호": "클준",
+    "수호|크리스": "준클",
+    "크리스|시우민": "클민",
+    "시우민|크리스": "민클",
+    "크리스|루한": "클루",
+    "루한|크리스": "루클",
+    "크리스|백현": "클백",
+    "백현|크리스": "백클",
+    "크리스|첸": "클첸",
+    "첸|크리스": "첸클",
+    "크리스|디오": "클디",
+    "디오|크리스": "디클",
+    "크리스|카이": "클카",
+    "카이|크리스": "카클",
+    "크리스|세훈": "클세",
+    "세훈|크리스": "세클",
+    "타오|수호": "타준",
+    "수호|타오": "준타",
+    "타오|세훈": "타세",
+    "세훈|타오": "세타",
+    "타오|카이": "타카",
+    "카이|타오": "카타",
+    "타오|백현": "타백",
+    "백현|타오": "백타",
+    "타오|찬열": "타찬",
+    "찬열|타오": "찬타",
+    "타오|디오": "타디",
+    "디오|타오": "디타",
+    "타오|첸": "타첸",
+    "첸|타오": "첸타",
+    "타오|시우민": "타민",
+    "시우민|타오": "민타",
+    "타오|레이": "타레",
+    "레이|타오": "레타",
+    "타오|루한": "타루",
+    "루한|타오": "루타"
+  };
+
+  function getCPName(gong, su) {
+    const key = gong + "|" + su;
+    if (customCP[key]) return customCP[key];
+    return (shortMap[gong] || gong[0]) + (shortMap[su] || su[0]);
+  }
+
+  // 채도를 낮춘 부드러운 파스텔 톤 색상
+  const levels = [
+    { name: "최애", color: "#f6a5a5" },
+    { name: "호감", color: "#f8df8b" },
+    { name: "보통", color: "#a8e0b5" },
+    { name: "불호", color: "#a5cef5" },
+    { name: "지뢰", color: "#c4c9cf" },
+    { name: "지우기", color: "#ffffff" }
+  ];
+
+  const presets = [
+    { label: "전체 (12인)", exclude: [] },
+    { label: "크리스 제외", exclude: ["크리스"] },
+    { label: "루한·타오·크리스 제외", exclude: ["루한", "타오", "크리스"] },
+    { label: "첸백시 제외", exclude: ["첸", "백현", "시우민"] },
+    { label: "첸 제외", exclude: ["첸"] },
+    { label: "레이 제외", exclude: ["레이"] }
+  ];
+
+  let currentPresetIdx = 0;
+  let selectedColor = levels[0].color;
+  const cellState = {};
+
+  const legendDiv = document.getElementById("legend");
+  levels.forEach((lv, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "legend-btn" + (idx === 0 ? " active" : "");
+    btn.textContent = lv.name;
+    btn.style.backgroundColor = lv.color;
+    btn.onclick = () => {
+      document.querySelectorAll(".legend-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      selectedColor = lv.color;
+    };
+    legendDiv.appendChild(btn);
+  });
+
+  const presetDiv = document.getElementById("presets");
+  presets.forEach((p, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "preset-btn" + (idx === 0 ? " active" : "");
+    btn.textContent = p.label;
+    btn.onclick = () => {
+      currentPresetIdx = idx;
+      document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderTable();
+    };
+    presetDiv.appendChild(btn);
+  });
+
+  function getActiveMembers() {
+    const ex = presets[currentPresetIdx].exclude;
+    return allMembers.filter(m => !ex.includes(m));
+  }
+
+  function renderTable() {
+    const members = getActiveMembers();
+    const table = document.getElementById("chart");
+    table.innerHTML = "";
+
+    const headerRow = document.createElement("tr");
+    const corner = document.createElement("th");
+    corner.className = "corner";
+    corner.innerHTML = "공＼수";
+    headerRow.appendChild(corner);
+
+    members.forEach(colMember => {
+      const th = document.createElement("th");
+      th.textContent = colMember;
+      th.title = colMember + " 수 전체 선택";
+      th.onclick = () => {
+        members.forEach(rowMember => {
+          if (rowMember !== colMember) {
+            const k = rowMember + "|" + colMember;
+            cellState[k] = selectedColor;
+          }
+        });
+        renderTable();
+      };
+      headerRow.appendChild(th);
+    });
+    table.appendChild(headerRow);
+
+    members.forEach(rowMember => {
+      const tr = document.createElement("tr");
+      const th = document.createElement("th");
+      th.textContent = rowMember;
+      th.title = rowMember + " 공 전체 선택";
+      th.onclick = () => {
+        members.forEach(colMember => {
+          if (rowMember !== colMember) {
+            const k = rowMember + "|" + colMember;
+            cellState[k] = selectedColor;
+          }
+        });
+        renderTable();
+      };
+      tr.appendChild(th);
+
+      members.forEach(colMember => {
+        const td = document.createElement("td");
+        if (rowMember === colMember) {
+          td.className = "disabled";
+        } else {
+          td.className = "cell";
+          const k = rowMember + "|" + colMember;
+          td.textContent = getCPName(rowMember, colMember);
+          const bg = cellState[k] || "#ffffff";
+          td.style.backgroundColor = bg;
+          td.onclick = () => {
+            if (cellState[k] === selectedColor && selectedColor !== "#ffffff") {
+              cellState[k] = "#ffffff";
+            } else {
+              cellState[k] = selectedColor;
+            }
+            td.style.backgroundColor = cellState[k];
+          };
+        }
+        tr.appendChild(td);
+      });
+      table.appendChild(tr);
+    });
+  }
+
+  function resetChart() {
+    for (const k in cellState) {
+      delete cellState[k];
+    }
+    renderTable();
+  }
+
+  function saveAsImage() {
+    const members = getActiveMembers();
+    const n = members.length;
+    const scale = 2;
+    const cellW = 54;
+    const cellH = 40;
+    const headerH = 86;
+    const pad = 20;
+    const w = pad * 2 + cellW * (n + 1);
+    const h = headerH + cellH * (n + 1) + pad;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = w * scale;
+    canvas.height = h * scale;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = "#1f2328";
+    ctx.font = "bold 18px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("EXO 취향표 (세로: 공 / 가로: 수)", w / 2, 32);
+
+    // 범례 그리기
+    const legendItems = levels.filter(l => l.name !== "지우기");
+    const itemW = 72;
+    const startX = (w - legendItems.length * itemW) / 2;
+    legendItems.forEach((lv, i) => {
+      const lx = startX + i * itemW + 8;
+      const ly = 50;
+      ctx.fillStyle = lv.color;
+      ctx.fillRect(lx, ly, 16, 16);
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.strokeRect(lx, ly, 16, 16);
+      ctx.fillStyle = "#374151";
+      ctx.font = "12px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(lv.name, lx + 21, ly + 13);
+    });
+
+    const tableY = headerH;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    for (let r = 0; r <= n; r++) {
+      for (let c = 0; c <= n; c++) {
+        const x = pad + c * cellW;
+        const y = tableY + r * cellH;
+
+        if (r === 0 && c === 0) {
+          ctx.fillStyle = "#f3f4f6";
+          ctx.fillRect(x, y, cellW, cellH);
+          ctx.fillStyle = "#9ca3af";
+          ctx.font = "10px sans-serif";
+          ctx.fillText("공＼수", x + cellW / 2, y + cellH / 2);
+        } else if (r === 0) {
+          ctx.fillStyle = "#f3f4f6";
+          ctx.fillRect(x, y, cellW, cellH);
+          ctx.fillStyle = "#374151";
+          ctx.font = "bold 12px sans-serif";
+          ctx.fillText(members[c - 1], x + cellW / 2, y + cellH / 2);
+        } else if (c === 0) {
+          ctx.fillStyle = "#f3f4f6";
+          ctx.fillRect(x, y, cellW, cellH);
+          ctx.fillStyle = "#374151";
+          ctx.font = "bold 12px sans-serif";
+          ctx.fillText(members[r - 1], x + cellW / 2, y + cellH / 2);
+        } else if (r === c) {
+          ctx.fillStyle = "#eef0f3";
+          ctx.fillRect(x, y, cellW, cellH);
+        } else {
+          const gong = members[r - 1];
+          const su = members[c - 1];
+          const k = gong + "|" + su;
+          ctx.fillStyle = cellState[k] || "#ffffff";
+          ctx.fillRect(x, y, cellW, cellH);
+          ctx.fillStyle = "#374151";
+          ctx.font = "12px sans-serif";
+          ctx.fillText(getCPName(gong, su), x + cellW / 2, y + cellH / 2);
+        }
+
+        ctx.strokeStyle = "#e5e7eb";
+        ctx.strokeRect(x, y, cellW, cellH);
+      }
+    }
+
+    const dataUrl = canvas.toDataURL("image/png");
+    const link = document.createElement("a");
+    link.download = "EXO_취향표.png";
+    link.href = dataUrl;
+    link.click();
+
+    document.getElementById("previewImg").src = dataUrl;
+    document.getElementById("previewModal").style.display = "flex";
+  }
+
+  renderTable();
+</script>
+</body>
+</html>
